@@ -2,6 +2,7 @@ package org.example.hardwarestore.service;
 
 import org.example.hardwarestore.dto.CreateDesktopRequestDto;
 import org.example.hardwarestore.dto.ProductResponseDto;
+import org.example.hardwarestore.exception.ProductNotFoundException;
 import org.example.hardwarestore.mapper.ProductEntityMapper;
 import org.example.hardwarestore.mapper.ProductMapper;
 import org.example.hardwarestore.model.DesktopFormFactor;
@@ -15,7 +16,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -92,7 +92,7 @@ class ProductServiceTest {
     void shouldThrowNotFoundWhenGetByIdMissing() {
         when(productJpaRepository.findById(404L)).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> productService.getProductById(404L));
+        assertThrows(ProductNotFoundException.class, () -> productService.getProductById(404L));
     }
 
     @Test

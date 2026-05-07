@@ -1,6 +1,7 @@
 package org.example.hardwarestore.controller;
 
 import org.example.hardwarestore.dto.DesktopResponseDto;
+import org.example.hardwarestore.exception.ProductNotFoundException;
 import org.example.hardwarestore.model.DesktopFormFactor;
 import org.example.hardwarestore.model.ProductType;
 import org.example.hardwarestore.service.ProductService;
@@ -10,7 +11,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,7 +19,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -88,10 +87,33 @@ class ProductControllerIntegrationTest {
 
     @Test
     void shouldReturnNotFoundOnDeleteMissingProduct() throws Exception {
-        doThrow(new ResponseStatusException(NOT_FOUND, "Product not found"))
+        doThrow(new ProductNotFoundException(77L))
                 .when(productService).deleteProduct(eq(77L));
 
         mockMvc.perform(delete("/api/v1/products/77"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.path").value("/api/v1/products/77"));
+    }
+
+    @Test
+    void shouldReturnValidationErrorForInvalidPayload() throws Exception {
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "type": "DESKTOP",
+                                  "serialNumber": "",
+                                  "manufacturer": "",
+                                  "price": 0,
+                                  "quantityInStock": -1,
+                                  "formFactor": "DESKTOP"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.details").isArray());
     }
 }

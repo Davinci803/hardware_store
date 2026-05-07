@@ -2,6 +2,8 @@ package org.example.hardwarestore.service;
 
 import org.example.hardwarestore.dto.CreateProductRequestDto;
 import org.example.hardwarestore.dto.ProductResponseDto;
+import org.example.hardwarestore.exception.ProductConflictException;
+import org.example.hardwarestore.exception.ProductNotFoundException;
 import org.example.hardwarestore.mapper.ProductEntityMapper;
 import org.example.hardwarestore.mapper.ProductMapper;
 import org.example.hardwarestore.model.Product;
@@ -9,9 +11,7 @@ import org.example.hardwarestore.model.ProductType;
 import org.example.hardwarestore.repository.ProductJpaRepository;
 import org.example.hardwarestore.repository.entity.ProductEntity;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -39,13 +39,13 @@ public class ProductService {
             ProductEntity saved = productJpaRepository.save(entity);
             return productMapper.toResponseDto(productEntityMapper.toModel(saved));
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product with given serial number already exists");
+            throw new ProductConflictException(model.getSerialNumber());
         }
     }
 
     public ProductResponseDto updateProduct(Long id, CreateProductRequestDto requestDto) {
         productJpaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException(id));
 
         Product model = productMapper.toProductEntity(requestDto);
         model.setId(id);
@@ -55,13 +55,13 @@ public class ProductService {
             ProductEntity saved = productJpaRepository.save(entity);
             return productMapper.toResponseDto(productEntityMapper.toModel(saved));
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid product update request");
+            throw new ProductConflictException(model.getSerialNumber());
         }
     }
 
     public ProductResponseDto getProductById(Long id) {
         ProductEntity entity = productJpaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException(id));
         return productMapper.toResponseDto(productEntityMapper.toModel(entity));
     }
 
@@ -74,7 +74,7 @@ public class ProductService {
 
     public void deleteProduct(Long id) {
         if (!productJpaRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+            throw new ProductNotFoundException(id);
         }
         productJpaRepository.deleteById(id);
     }
