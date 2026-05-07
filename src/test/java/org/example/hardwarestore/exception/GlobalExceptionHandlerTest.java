@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.util.List;
@@ -32,7 +33,10 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldBuildUnifiedErrorForParseException() {
         HttpServletRequest request = request("/api/v1/products");
-        HttpMessageNotReadableException exception = new HttpMessageNotReadableException("Malformed JSON");
+        HttpMessageNotReadableException exception = new HttpMessageNotReadableException(
+                "Malformed JSON",
+                new MockHttpInputMessage(new byte[0])
+        );
 
         ResponseEntity<ApiErrorResponse> response = handler.handlePayloadParseException(exception, request);
 

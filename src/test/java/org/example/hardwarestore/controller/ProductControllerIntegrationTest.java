@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -130,5 +131,59 @@ class ProductControllerIntegrationTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.details").isArray())
                 .andExpect(jsonPath("$.correlationId").isNotEmpty());
+    }
+
+    @Test
+    void shouldGetProductById() throws Exception {
+        DesktopResponseDto response = new DesktopResponseDto(
+                4L,
+                "SERIAL-CONTROLLER-4",
+                "Asus",
+                BigDecimal.valueOf(1299),
+                6,
+                ProductType.DESKTOP,
+                DesktopFormFactor.MONOBLOCK
+        );
+        when(productService.getProductById(4L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/products/4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serialNumber").value("SERIAL-CONTROLLER-4"))
+                .andExpect(jsonPath("$.type").value("DESKTOP"));
+    }
+
+    @Test
+    void shouldUpdateProduct() throws Exception {
+        DesktopResponseDto response = new DesktopResponseDto(
+                5L,
+                "SERIAL-CONTROLLER-5",
+                "MSI",
+                BigDecimal.valueOf(1700),
+                2,
+                ProductType.DESKTOP,
+                DesktopFormFactor.DESKTOP
+        );
+        when(productService.updateProduct(eq(5L), any())).thenReturn(response);
+
+        mockMvc.perform(put("/api/v1/products/5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "type": "DESKTOP",
+                                  "serialNumber": "SERIAL-CONTROLLER-5",
+                                  "manufacturer": "MSI",
+                                  "price": 1700,
+                                  "quantityInStock": 2,
+                                  "formFactor": "DESKTOP"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serialNumber").value("SERIAL-CONTROLLER-5"));
+    }
+
+    @Test
+    void shouldDeleteProduct() throws Exception {
+        mockMvc.perform(delete("/api/v1/products/6"))
+                .andExpect(status().isNoContent());
     }
 }
