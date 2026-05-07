@@ -4,6 +4,7 @@ import org.example.hardwarestore.dto.DesktopResponseDto;
 import org.example.hardwarestore.exception.ProductNotFoundException;
 import org.example.hardwarestore.model.DesktopFormFactor;
 import org.example.hardwarestore.model.ProductType;
+import org.example.hardwarestore.observability.CorrelationIdFilter;
 import org.example.hardwarestore.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +63,13 @@ class ProductControllerIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.serialNumber").value("SERIAL-CONTROLLER-1"))
-                .andExpect(jsonPath("$.type").value("DESKTOP"));
+                .andExpect(jsonPath("$.type").value("DESKTOP"))
+                .andExpect(result -> {
+                    String correlationId = result.getResponse().getHeader(CorrelationIdFilter.CORRELATION_ID_HEADER);
+                    if (correlationId == null || correlationId.isBlank()) {
+                        throw new AssertionError("Expected X-Correlation-Id header to be present");
+                    }
+                });
     }
 
     @Test
@@ -94,7 +101,14 @@ class ProductControllerIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"))
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.path").value("/api/v1/products/77"));
+                .andExpect(jsonPath("$.path").value("/api/v1/products/77"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty())
+                .andExpect(result -> {
+                    String correlationId = result.getResponse().getHeader(CorrelationIdFilter.CORRELATION_ID_HEADER);
+                    if (correlationId == null || correlationId.isBlank()) {
+                        throw new AssertionError("Expected X-Correlation-Id header to be present");
+                    }
+                });
     }
 
     @Test
@@ -114,6 +128,7 @@ class ProductControllerIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.details").isArray());
+                .andExpect(jsonPath("$.details").isArray())
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
     }
 }
