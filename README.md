@@ -63,6 +63,13 @@ Expected response:
 {"status":"ok"}
 ```
 
+## API Documentation
+
+OpenAPI docs are available after application startup:
+
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+
 ## Tests
 
 Run all tests:
